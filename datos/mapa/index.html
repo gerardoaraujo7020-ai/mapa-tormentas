@@ -9,7 +9,9 @@
 <style>
   :root { --panel:rgba(16,20,26,.9); --tinta:#eef2f6; --tinta2:#a9b4bf; --borde:rgba(255,255,255,.14); --acento:#4c9aff; --pista:rgba(255,255,255,.10); }
   html, body { height:100%; margin:0; overflow:hidden; background:#0b0f14; color:var(--tinta); font:14px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
-  #mapa { position:absolute; inset:0; background:#0b0f14; }
+  /* El mapa arriba y el panel debajo (no encima): el mapa queda limpio */
+  body { display:flex; flex-direction:column; }
+  #mapa { position:relative; flex:1 1 auto; min-height:0; background:#0b0f14; }
   .leaflet-container { background:#0b0f14; font:inherit; }
   .leaflet-pane.pane-visible { mix-blend-mode:screen; }   /* nubes blancas sobre el mapa oscuro */
   .leaflet-control-attribution { background:rgba(0,0,0,.55)!important; color:#bbb!important; font-size:10px; }
@@ -21,7 +23,7 @@
   .reloj { position:absolute; top:12px; left:50%; transform:translateX(-50%); z-index:1000; padding:6px 16px; text-align:center; pointer-events:none; }
   .reloj b { display:block; font-size:20px; font-variant-numeric:tabular-nums; letter-spacing:.3px; }
   .reloj span { color:var(--tinta2); font-size:12px; }
-  .panel { position:absolute; left:50%; transform:translateX(-50%); bottom:20px; z-index:1000; width:min(900px, calc(100% - 24px)); padding:10px 12px; }
+  .panel { flex:none; position:relative; z-index:1000; padding:10px 14px 12px; border-radius:0; border-width:1px 0 0; background:#10141a; backdrop-filter:none; }
   .fila { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
   .fila + .fila { margin-top:8px; }
   .chip { border:1px solid var(--borde); background:transparent; color:var(--tinta); border-radius:999px; padding:6px 12px; font:inherit; cursor:pointer; }
@@ -62,7 +64,7 @@
     .reloj b { font-size:16px; white-space:nowrap; }
     .leaflet-control-attribution { max-width:100vw; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:9px; }
     .reloj span { font-size:11px; white-space:nowrap; }
-    .panel { bottom:8px; padding:7px 8px; width:calc(100% - 16px); }
+    .panel { padding:7px 8px 8px; }
     .fila { gap:5px; flex-wrap:nowrap; }
     .fila + .fila { margin-top:6px; }
     .chip { padding:4px 9px; font-size:12.5px; white-space:nowrap; }
@@ -130,12 +132,17 @@ function encuadrar() {
   if (t.x >= t.y) {          // recuadro apaisado (compu): la franja tapa todo el recuadro
     mapa.setView(B.getCenter(), mapa.getBoundsZoom(B, true), { animate:false });
   } else {                    // recuadro vertical (celular): provincia de Buenos Aires y alrededores
-    mapa.fitBounds([[-41.5, -66], [-32, -55]], { paddingTopLeft:[0, 90], paddingBottomRight:[0, 120], animate:false });
+    mapa.fitBounds([[-41.5, -66], [-32, -55]], { paddingTopLeft:[0, 90], paddingBottomRight:[0, 10], animate:false });
   }
 }
 mapa.setView(B.getCenter(), 5);
 encuadrar();
 new ResizeObserver(() => { mapa.invalidateSize({ animate:false }); encuadrar(); }).observe(document.getElementById("mapa"));
+// Le avisa a la web que lo inserta cuánto mide el panel, para que agrande el recuadro y el mapa no se achique
+const panelEl = document.querySelector(".panel");
+function avisarPanel() { if (window.parent !== window) window.parent.postMessage({ vvMapaPanel: Math.ceil(panelEl.getBoundingClientRect().height) }, "*"); }
+new ResizeObserver(avisarPanel).observe(panelEl);
+avisarPanel();
 mapa.getContainer().addEventListener("pointerdown", () => { tocado = true; }, { once:true });
 mapa.getContainer().addEventListener("wheel", () => { tocado = true; }, { once:true });
 mapa.zoomControl.setPosition("topright");
